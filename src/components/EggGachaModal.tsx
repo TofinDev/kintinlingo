@@ -15,8 +15,6 @@ interface EggGachaModalProps {
   onClose: () => void;
 }
 
-const SPIN_COST_STARS = 10;
-
 export function getCollectedEggsCount(
   completedLessons: Record<string, number>,
   eggId: string
@@ -169,12 +167,10 @@ export const EggGachaModal: React.FC<EggGachaModalProps> = ({
     };
   }, [tab]);
 
-  const canSpin = freeSpins > 0 || player.progress.stars >= SPIN_COST_STARS;
+  const canSpin = freeSpins > 0;
 
   const handleStartSpin = () => {
-    if (phase === 'shaking') return;
-    const useFree = freeSpins > 0;
-    if (!useFree && player.progress.stars < SPIN_COST_STARS) return;
+    if (phase === 'shaking' || freeSpins <= 0) return;
 
     const rolled = rollMysteryEgg();
     eggColorRef.current = rolled.colorHex;
@@ -193,14 +189,10 @@ export const EggGachaModal: React.FC<EggGachaModalProps> = ({
         origin: { y: 0.55 },
       });
 
-      const netStarsDelta = useFree
-        ? rolled.bonusStars
-        : rolled.bonusStars - SPIN_COST_STARS;
-
       onHatchEgg({
         egg: rolled,
-        usedFreeSpin: useFree,
-        netStarsDelta,
+        usedFreeSpin: true,
+        netStarsDelta: rolled.bonusStars,
       });
     }, 1250);
   };
@@ -371,24 +363,22 @@ export const EggGachaModal: React.FC<EggGachaModalProps> = ({
               </span>
             </div>
 
-            {/* Spin Button */}
+            {/* Spin Button (Only via earned game completion tickets, no star spending) */}
             <button
               type="button"
               disabled={!canSpin || phase === 'shaking'}
               onClick={handleStartSpin}
-              className={`w-full rounded-2xl border-b-4 py-4 text-lg font-bold text-white shadow-lg transition active:translate-y-0.5 active:border-b-0 disabled:opacity-45 ${
+              className={`w-full rounded-2xl border-b-4 py-4 text-base font-bold text-white shadow-lg transition active:translate-y-0.5 active:border-b-0 disabled:opacity-50 sm:text-lg ${
                 freeSpins > 0
                   ? 'border-rose-700 bg-gradient-to-r from-rose-500 via-amber-500 to-pink-500 hover:opacity-95'
-                  : 'border-indigo-800 bg-indigo-600 hover:bg-indigo-500'
+                  : 'border-slate-500 bg-slate-400'
               }`}
             >
               {phase === 'shaking'
                 ? 'กำลังฟักไข่วิเศษ...'
                 : freeSpins > 0
                   ? `🎁 กดสุ่มไข่วิเศษฟรี! (เหลือ ${freeSpins} สิทธิ์)`
-                  : player.progress.stars >= SPIN_COST_STARS
-                    ? `🥚 ใช้ ${SPIN_COST_STARS} ดาว สุ่มไข่วิเศษเลย!`
-                    : `ต้องมีอย่างน้อย ${SPIN_COST_STARS} ดาวเพื่อสุ่มไข่ (ไปเล่นเกมเก็บดาวกัน!)`}
+                  : '🎮 เล่นเกมคำศัพท์หรือคณิตให้จบ 1 ด่าน เพื่อรับสิทธิ์สุ่มไข่ 1 ฟอง!'}
             </button>
           </div>
         )}

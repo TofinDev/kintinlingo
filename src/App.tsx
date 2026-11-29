@@ -71,7 +71,7 @@ const KintinMathMode = lazy(() =>
   import('./components/KintinMathMode').then((m) => ({ default: m.KintinMathMode }))
 );
 
-const APP_VERSION = 'v1.6.0';
+const APP_VERSION = 'v1.6.1';
 
 type ViewMode =
   | 'login'
