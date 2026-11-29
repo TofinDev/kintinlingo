@@ -58,5 +58,30 @@ export async function ensureSchema(): Promise<void> {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
 
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS rooms (
+      code VARCHAR(12) PRIMARY KEY,
+      room_name VARCHAR(64) NOT NULL,
+      host_id VARCHAR(64) NOT NULL,
+      host_name VARCHAR(64) NOT NULL,
+      grade_id VARCHAR(8) NOT NULL DEFAULT 'k1',
+      status VARCHAR(16) NOT NULL DEFAULT 'waiting',
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS room_players (
+      room_code VARCHAR(12) NOT NULL,
+      player_id VARCHAR(64) NOT NULL,
+      player_name VARCHAR(64) NOT NULL,
+      player_avatar MEDIUMTEXT NOT NULL,
+      score INT NOT NULL DEFAULT 0,
+      is_finished TINYINT(1) NOT NULL DEFAULT 0,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (room_code, player_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
   initialized = true;
 }

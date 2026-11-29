@@ -70,8 +70,11 @@ const EggGachaModal = lazy(() =>
 const KintinMathMode = lazy(() =>
   import('./components/KintinMathMode').then((m) => ({ default: m.KintinMathMode }))
 );
+const RoomMode = lazy(() =>
+  import('./components/RoomMode').then((m) => ({ default: m.RoomMode }))
+);
 
-const APP_VERSION = 'v1.6.1';
+const APP_VERSION = 'v1.7.0';
 
 type ViewMode =
   | 'login'
@@ -82,6 +85,7 @@ type ViewMode =
   | 'memory'
   | 'speed'
   | 'vs'
+  | 'room'
   | 'math'
   | 'review';
 
@@ -126,6 +130,10 @@ export function App() {
     if (typeof window === 'undefined') return null;
     const vsParam = new URLSearchParams(window.location.search).get('vs');
     return vsParam ? decodeVsChallenge(vsParam) : null;
+  });
+  const [pendingRoomCode, setPendingRoomCode] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return new URLSearchParams(window.location.search).get('room');
   });
 
   const handleVoiceChange = (next: VoiceSettings) => {
@@ -204,7 +212,7 @@ export function App() {
     setEnteringPlayer(player);
     setActivePlayerId(player.id);
     setActiveLesson(null);
-    setView(pendingChallenge ? 'vs' : 'map');
+    setView(pendingRoomCode ? 'room' : pendingChallenge ? 'vs' : 'map');
     setTimeout(() => {
       setEnteringPlayer(null);
     }, 750);
@@ -408,6 +416,22 @@ export function App() {
           </button>
 
           <div className="flex items-center justify-end gap-1 sm:gap-2">
+            {/* Create / Join Room Button (when logged in) */}
+            {activePlayer && (
+              <button
+                onClick={() => setView(view === 'room' ? 'map' : 'room')}
+                className={`flex items-center gap-1 rounded-xl border px-2 py-1 text-xs font-bold shadow-xs transition sm:gap-1.5 sm:rounded-2xl sm:px-3 sm:py-1.5 sm:text-sm ${
+                  view === 'room'
+                    ? 'border-rose-700 bg-rose-600 text-white'
+                    : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                }`}
+                title="สร้างห้องแข่งขันกับเพื่อน"
+              >
+                <span>🏠</span>
+                <span className="hidden sm:inline">สร้างห้อง</span>
+              </button>
+            )}
+
             {/* Kintin Math Mode Link Button */}
             <button
               onClick={() => setView(view === 'math' ? (activePlayer ? 'map' : 'login') : 'math')}
@@ -773,6 +797,16 @@ export function App() {
                 setPendingChallenge(null);
                 setView('map');
               }}
+            />
+          )}
+
+          {activePlayer && progress && view === 'room' && (
+            <RoomMode
+              currentPlayer={activePlayer}
+              initialRoomCode={pendingRoomCode}
+              onClearInitialRoomCode={() => setPendingRoomCode(null)}
+              onComplete={handleArcadeComplete}
+              onBack={() => setView('map')}
             />
           )}
 
