@@ -36,8 +36,10 @@ export const PlayerLogin: React.FC<PlayerLoginProps> = ({
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
 
-  // Confirm delete state
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  // Confirm delete with PIN modal state
+  const [deletePromptPlayer, setDeletePromptPlayer] = useState<PlayerProfile | null>(null);
+  const [deletePinInput, setDeletePinInput] = useState('');
+  const [deletePinError, setDeletePinError] = useState('');
 
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,12 +47,12 @@ export const PlayerLogin: React.FC<PlayerLoginProps> = ({
       setFormError('กรุณาใส่ชื่อผู้เล่นก่อนนะครับ');
       return;
     }
-    if (pin && !/^\d{4}$/.test(pin)) {
-      setFormError('รหัส PIN ต้องเป็นตัวเลข 4 หลัก (หรือเว้นว่างไว้ได้)');
+    if (!/^\d{4}$/.test(pin)) {
+      setFormError('กรุณาตั้งรหัส PIN ตัวเลข 4 หลัก เพื่อป้องกันคนอื่นลบโปรไฟล์ครับ');
       return;
     }
     setFormError('');
-    onCreatePlayer({ name, avatar, grade, pin: pin || undefined });
+    onCreatePlayer({ name, avatar, grade, pin });
     setName('');
     setPin('');
     setShowCreate(false);
@@ -80,6 +82,26 @@ export const PlayerLogin: React.FC<PlayerLoginProps> = ({
     }
   };
 
+  const handleDeletePinVerify = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!deletePromptPlayer) return;
+    const expectedPin = deletePromptPlayer.pin;
+    const isAdminPin = deletePinInput === '150632';
+    const isOwnerPin = Boolean(expectedPin && deletePinInput === expectedPin);
+
+    if (isOwnerPin || isAdminPin) {
+      const targetId = deletePromptPlayer.id;
+      setDeletePromptPlayer(null);
+      setDeletePinInput('');
+      setDeletePinError('');
+      onDeletePlayer(targetId);
+    } else if (!expectedPin) {
+      setDeletePinError('โปรไฟล์นี้ไม่ได้ตั้ง PIN ไว้ ต้องใช้รหัสผู้ดูแลระบบในการลบ');
+    } else {
+      setDeletePinError('รหัส PIN ไม่ถูกต้อง! เฉพาะเจ้าของโปรไฟล์เท่านั้นที่ลบได้');
+    }
+  };
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:py-12">
       {/* Header */}
@@ -103,7 +125,6 @@ export const PlayerLogin: React.FC<PlayerLoginProps> = ({
             {players.map((player, idx) => {
               const gradeInfo =
                 CURRICULUM.find((g) => g.id === player.progress.selectedGrade) ?? CURRICULUM[0];
-              const isConfirmingDelete = confirmDeleteId === player.id;
 
               return (
                 <div
@@ -111,41 +132,20 @@ export const PlayerLogin: React.FC<PlayerLoginProps> = ({
                   style={{ '--stagger': idx } as React.CSSProperties}
                   className="animate-stagger-up group relative flex flex-col justify-between rounded-3xl border-2 border-slate-200 bg-white/95 p-5 shadow-sm transition hover:-translate-y-1 hover:border-indigo-400 hover:shadow-lg active:scale-95"
                 >
-                  {/* Delete button */}
-                  {!isConfirmingDelete ? (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setConfirmDeleteId(player.id);
-                      }}
-                      className="absolute top-3.5 right-3.5 rounded-xl p-2 text-slate-300 transition hover:bg-rose-50 hover:text-rose-500"
-                      title="ลบผู้เล่น"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  ) : (
-                    <div className="absolute top-3 right-3 flex items-center gap-1 rounded-xl bg-rose-50 px-2 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-200">
-                      <span>ลบ?</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onDeletePlayer(player.id);
-                          setConfirmDeleteId(null);
-                        }}
-                        className="rounded bg-rose-600 px-1.5 py-0.5 text-white hover:bg-rose-700"
-                      >
-                        ใช่
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="rounded bg-white px-1.5 py-0.5 text-slate-600 ring-1 ring-slate-200"
-                      >
-                        ไม่
-                      </button>
-                    </div>
-                  )}
+                  {/* Delete button (requires owner PIN modal) */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDeletePromptPlayer(player);
+                      setDeletePinInput('');
+                      setDeletePinError('');
+                    }}
+                    className="absolute top-3.5 right-3.5 rounded-xl p-2 text-slate-300 transition hover:bg-rose-50 hover:text-rose-500"
+                    title="ลบผู้เล่น (ต้องใส่รหัส PIN เจ้าของ)"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
 
                   <div
                     onClick={() => handleCardClick(player)}
@@ -340,10 +340,13 @@ export const PlayerLogin: React.FC<PlayerLoginProps> = ({
               </div>
             </div>
 
-            {/* Optional PIN */}
+            {/* Required PIN */}
             <div>
               <label className="mb-1.5 block text-sm font-bold text-slate-700">
-                รหัส PIN 4 หลัก <span className="font-normal text-slate-400">(ไม่บังคับ)</span>
+                รหัส PIN 4 หลัก <span className="text-rose-500">*</span>{' '}
+                <span className="font-normal text-slate-400">
+                  (ใช้เข้าเรียนและป้องกันคนอื่นลบโปรไฟล์)
+                </span>
               </label>
               <input
                 type="password"
@@ -351,7 +354,7 @@ export const PlayerLogin: React.FC<PlayerLoginProps> = ({
                 maxLength={4}
                 value={pin}
                 onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                placeholder="เว้นว่างได้ ถ้าไม่อยากตั้งรหัส"
+                placeholder="ตั้งรหัสตัวเลข 4 หลัก เช่น 1234"
                 className="w-full rounded-2xl border-2 border-slate-200 px-4 py-3 text-base font-semibold tracking-widest text-slate-900 outline-none transition focus:border-indigo-500"
               />
             </div>
@@ -427,6 +430,61 @@ export const PlayerLogin: React.FC<PlayerLoginProps> = ({
                   className="rounded-2xl bg-indigo-600 py-3 text-sm font-bold text-white shadow hover:bg-indigo-700"
                 >
                   เข้าสู่ระบบ
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Verification PIN Modal */}
+      {deletePromptPlayer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm">
+          <div className="animate-card-pop w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl">
+            <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-rose-100">
+              <AvatarDisplay
+                avatar={deletePromptPlayer.progress.avatar || deletePromptPlayer.avatar}
+                alt={deletePromptPlayer.name}
+                className="h-full w-full"
+                emojiClassName="text-4xl"
+              />
+            </div>
+            <h3 className="text-xl font-bold text-slate-900">
+              ลบโปรไฟล์ {deletePromptPlayer.name}?
+            </h3>
+            <p className="mt-1 text-xs text-slate-500">
+              เฉพาะเจ้าของโปรไฟล์เท่านั้นที่ลบได้ กรุณากรอกรหัส PIN ของคุณเพื่อยืนยันการลบ
+            </p>
+
+            <form onSubmit={handleDeletePinVerify} className="mt-5 space-y-4">
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                value={deletePinInput}
+                onChange={(e) => setDeletePinInput(e.target.value.replace(/\D/g, ''))}
+                placeholder="••••"
+                autoFocus
+                className="w-full rounded-2xl border-2 border-slate-200 px-4 py-3 text-center text-2xl font-bold tracking-[0.4em] text-slate-900 outline-none focus:border-rose-500"
+              />
+
+              {deletePinError && (
+                <p className="text-xs font-bold text-rose-600">{deletePinError}</p>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setDeletePromptPlayer(null)}
+                  className="rounded-2xl border-2 border-slate-200 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                >
+                  ยกเลิก
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-2xl bg-rose-600 py-3 text-sm font-bold text-white shadow hover:bg-rose-700"
+                >
+                  ยืนยันลบโปรไฟล์
                 </button>
               </div>
             </form>

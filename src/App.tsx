@@ -74,7 +74,7 @@ const RoomMode = lazy(() =>
   import('./components/RoomMode').then((m) => ({ default: m.RoomMode }))
 );
 
-const APP_VERSION = 'v1.7.0';
+const APP_VERSION = 'v1.7.1';
 
 type ViewMode =
   | 'login'
