@@ -32,6 +32,7 @@ export function loadPlayers(): PlayerProfile[] {
       if (Array.isArray(parsed)) {
         return parsed.map((p) => ({
           ...p,
+          pin: p.pin || (p.name.trim().toLowerCase() === 'akin' ? '2662' : undefined),
           friendCode: p.friendCode || generateFriendCode(),
           friends: p.friends ?? [],
         }));

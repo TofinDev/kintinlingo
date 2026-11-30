@@ -154,7 +154,12 @@ export function App() {
       cloudPlayers.forEach((cp) => {
         const existing = merged.get(cp.id);
         if (!existing || cp.progress.stars >= existing.progress.stars) {
-          merged.set(cp.id, cp);
+          merged.set(cp.id, {
+            ...cp,
+            pin: cp.pin || existing?.pin,
+          });
+        } else if (existing && !existing.pin && cp.pin) {
+          merged.set(cp.id, { ...existing, pin: cp.pin });
         }
       });
       return Array.from(merged.values());
